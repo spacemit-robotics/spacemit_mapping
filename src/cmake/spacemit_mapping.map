@@ -1,0 +1,9 @@
+SPACEMIT_MAPPING_1 {
+    global:
+        _ZN16spacemit_mapping3sdk*;
+        _ZNK16spacemit_mapping3sdk*;
+    local:
+        _ZN16spacemit_mapping3sdk8SnapshotC1ESt10shared_ptrIKNS1_4ImplEE;
+        _ZN16spacemit_mapping3sdk8SnapshotC2ESt10shared_ptrIKNS1_4ImplEE;
+        *;
+};

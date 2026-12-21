@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(mapping_rendering_consumer LANGUAGES CXX)
+find_package(spacemit_mapping_modules CONFIG REQUIRED COMPONENTS rendering)
+add_executable(mapping_rendering_consumer rendering_consumer.cpp)
+target_link_libraries(mapping_rendering_consumer PRIVATE spacemit_mapping::rendering)

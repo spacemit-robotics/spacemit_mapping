@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(mapping_map_sqlite_consumer LANGUAGES CXX)
+find_package(spacemit_mapping_modules CONFIG REQUIRED COMPONENTS map_sqlite)
+add_executable(mapping_map_sqlite_consumer map_sqlite_consumer.cpp)
+target_link_libraries(mapping_map_sqlite_consumer PRIVATE spacemit_mapping::map_sqlite)

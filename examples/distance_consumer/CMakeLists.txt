@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(mapping_distance_consumer LANGUAGES CXX)
+find_package(spacemit_mapping_modules CONFIG REQUIRED)
+add_executable(mapping_distance_consumer distance_consumer.cpp)
+target_link_libraries(mapping_distance_consumer PRIVATE spacemit_mapping::distance_field)

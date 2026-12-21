@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(mapping_map_io_consumer LANGUAGES CXX)
+find_package(spacemit_mapping_modules CONFIG REQUIRED COMPONENTS map_io)
+add_executable(mapping_map_io_consumer map_io_consumer.cpp)
+target_link_libraries(mapping_map_io_consumer PRIVATE spacemit_mapping::map_io)

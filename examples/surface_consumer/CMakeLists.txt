@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(mapping_surface_consumer LANGUAGES CXX)
+find_package(spacemit_mapping_modules CONFIG REQUIRED COMPONENTS surface)
+add_executable(mapping_surface_consumer surface_consumer.cpp)
+target_link_libraries(mapping_surface_consumer PRIVATE spacemit_mapping::surface)

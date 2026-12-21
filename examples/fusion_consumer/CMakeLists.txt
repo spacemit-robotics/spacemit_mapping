@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(mapping_fusion_consumer LANGUAGES CXX)
+find_package(spacemit_mapping_modules CONFIG REQUIRED COMPONENTS fusion)
+add_executable(mapping_fusion_consumer fusion_consumer.cpp)
+target_link_libraries(mapping_fusion_consumer PRIVATE spacemit_mapping::fusion)

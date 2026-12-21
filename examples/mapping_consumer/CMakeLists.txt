@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(mapping_session_consumer LANGUAGES CXX)
+find_package(spacemit_mapping_modules CONFIG REQUIRED COMPONENTS mapping)
+add_executable(mapping_session_consumer mapping_consumer.cpp)
+target_link_libraries(mapping_session_consumer PRIVATE spacemit_mapping::mapping)

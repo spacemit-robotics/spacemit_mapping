@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(mapping_geometry_consumer LANGUAGES CXX)
+find_package(spacemit_mapping_modules CONFIG REQUIRED COMPONENTS geometry)
+add_executable(mapping_geometry_consumer geometry_consumer.cpp)
+target_link_libraries(mapping_geometry_consumer PRIVATE spacemit_mapping::geometry)

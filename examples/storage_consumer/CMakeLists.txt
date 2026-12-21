@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(mapping_storage_consumer LANGUAGES CXX)
+find_package(spacemit_mapping_modules CONFIG REQUIRED COMPONENTS map_storage)
+add_executable(mapping_storage_consumer storage_consumer.cpp)
+target_link_libraries(mapping_storage_consumer PRIVATE spacemit_mapping::map_storage)

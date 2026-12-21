@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<package format="3">
+    <name>spacemit_mapping</name>
+    <version>0.1.0</version>
+    <description>RGB-D fusion, distance fields and GLES rendering for SpacemiT robots.</description>
+    <maintainer email="robot_team@spacemit.com">SpacemiT Robot Team</maintainer>
+    <license>Apache-2.0</license>
+    <license>MIT</license>
+    <system_depend realm="host" check_kind="command" check_arg="pkg-config">pkg-config</system_depend>
+    <system_depend realm="target">libegl-dev</system_depend>
+    <system_depend realm="target">libgles-dev</system_depend>
+    <system_depend realm="target">libgbm-dev</system_depend>
+    <system_depend realm="target">libdrm-dev</system_depend>
+    <export>
+        <build_type>cmake</build_type>
+    </export>
+</package>

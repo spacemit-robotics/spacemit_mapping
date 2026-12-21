@@ -1,0 +1,77 @@
+add_library(spacemit_mapping_map_io
+    src/archive.cpp src/files.cpp src/block_stream.cpp src/pcd.cpp src/ply.cpp)
+add_library(spacemit_mapping::map_io ALIAS spacemit_mapping_map_io)
+set_target_properties(spacemit_mapping_map_io PROPERTIES
+    EXPORT_NAME map_io POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(spacemit_mapping_map_io PUBLIC spacemit_mapping::mapping)
+target_include_directories(spacemit_mapping_map_io PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(spacemit_mapping_map_io PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+install(TARGETS spacemit_mapping_map_io EXPORT spacemit_mapping_modulesTargets
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+if(SPACEMIT_MAPPING_MAP_IO_SQLITE)
+    find_package(SQLite3 3.24 REQUIRED)
+    add_library(spacemit_mapping_map_sqlite src/database.cpp)
+    add_library(spacemit_mapping::map_sqlite ALIAS spacemit_mapping_map_sqlite)
+    set_target_properties(spacemit_mapping_map_sqlite PROPERTIES
+        EXPORT_NAME map_sqlite POSITION_INDEPENDENT_CODE ON)
+    target_link_libraries(spacemit_mapping_map_sqlite
+        PUBLIC spacemit_mapping::map_io
+        PRIVATE SQLite::SQLite3)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(spacemit_mapping_map_sqlite PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    install(TARGETS spacemit_mapping_map_sqlite EXPORT spacemit_mapping_modulesTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
+if(SPACEMIT_MAPPING_BUILD_TESTS)
+    add_executable(test_xyz_pcd test/test_xyz_pcd.cpp)
+    target_link_libraries(test_xyz_pcd PRIVATE spacemit_mapping::map_io)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test_xyz_pcd PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME map_io.xyz_pcd COMMAND test_xyz_pcd)
+    add_executable(test_map_archive test/test_map_archive.cpp)
+    target_link_libraries(test_map_archive PRIVATE spacemit_mapping::map_io)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test_map_archive PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    foreach(group roundtrip corruption files resume)
+        add_test(NAME map_io.${group} COMMAND test_map_archive ${group})
+    endforeach()
+    add_executable(test_block_stream test/test_block_stream.cpp)
+    target_link_libraries(test_block_stream PRIVATE spacemit_mapping::map_io)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test_block_stream PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    foreach(group queue roundtrip delivery malformed)
+        add_test(NAME map_io.stream_${group} COMMAND test_block_stream ${group})
+    endforeach()
+    add_executable(test_ply test/test_ply.cpp)
+    target_link_libraries(test_ply PRIVATE spacemit_mapping::map_io)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test_ply PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    foreach(group geometry distance failure)
+        add_test(NAME map_io.ply_${group} COMMAND test_ply ${group})
+    endforeach()
+    if(SPACEMIT_MAPPING_MAP_IO_SQLITE)
+        add_executable(test_map_database test/test_map_database.cpp)
+        target_link_libraries(test_map_database PRIVATE
+            spacemit_mapping::map_sqlite SQLite::SQLite3)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+            target_compile_options(test_map_database PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+        foreach(group roundtrip failure)
+            add_test(NAME map_io.database_${group} COMMAND test_map_database ${group})
+        endforeach()
+    endif()
+endif()
