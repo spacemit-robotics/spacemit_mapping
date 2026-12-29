@@ -5,6 +5,7 @@
  */
 
 #include "spacemit_mapping/surface/mesh.h"
+#include "spacemit_mapping/map_storage/grid.h"
 #include "cube_cases.h"
 
 #include <algorithm>
@@ -21,8 +22,9 @@ namespace
 
 constexpr int kCorners[8][3] = {
     {0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}, {0, 0, 1}, {1, 0, 1}, {1, 1, 1}, {0, 1, 1}};
+// Adjacent cubes must interpolate a shared edge in the same positive axis direction.
 constexpr int kEdges[12][2] = {
-    {0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+    {0, 1}, {1, 2}, {3, 2}, {0, 3}, {4, 5}, {5, 6}, {7, 6}, {4, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
 
 Vector3f Interpolate(Vector3f a, Vector3f b, float da, float db)
 {
@@ -45,8 +47,8 @@ Vector3f Normal(Vector3f a, Vector3f b, Vector3f c)
     return {cross.x / length, cross.y / length, cross.z / length};
 }
 
-bool SampleVoxel(
-    const TsdfLayer& input, Index3D owner, int x, int y, int z, float minimum_weight, float& value)
+bool SampleVoxel(const TsdfLayer& input, Index3D owner, int x, int y, int z, float minimum_weight,
+    float& value, Vector3f& position)
 {
     const std::int64_t bx = std::int64_t(owner.x) + x / 8;
     const std::int64_t by = std::int64_t(owner.y) + y / 8;
@@ -54,14 +56,21 @@ bool SampleVoxel(
     const auto maximum = std::numeric_limits<std::int32_t>::max();
     if (bx > maximum || by > maximum || bz > maximum)
         return false;
-    const auto* block = input.Find({static_cast<std::int32_t>(bx), static_cast<std::int32_t>(by),
-        static_cast<std::int32_t>(bz)});
+    const Index3D index{static_cast<std::int32_t>(bx), static_cast<std::int32_t>(by),
+        static_cast<std::int32_t>(bz)};
+    const auto* block = input.Find(index);
     if (!block)
         return false;
-    const int i = (x % 8) * 64 + (y % 8) * 8 + z % 8;
+    const Index3D local{x % kVoxelsPerSide, y % kVoxelsPerSide, z % kVoxelsPerSide};
+    const int i = local.x * 64 + local.y * 8 + local.z;
     if (block->weight[i] < minimum_weight)
         return false;
     value = block->distance_m[i];
+    // Use the sample's actual block so both sides of a seam round to the same centre.
+    const float size = input.GetBlockSize(), voxel = input.GetVoxelSize();
+    position = {VoxelCenterCoordinate(index.x, local.x, size, voxel),
+        VoxelCenterCoordinate(index.y, local.y, size, voxel),
+        VoxelCenterCoordinate(index.z, local.z, size, voxel)};
     return true;
 }
 
@@ -104,7 +113,6 @@ void AppendCube(const std::array<float, 8>& distance, const std::array<Vector3f,
 MeshBlock ExtractBlock(const TsdfLayer& input, Index3D index, float minimum_weight)
 {
     MeshBlock result;
-    const float voxel = input.GetVoxelSize(), block = input.GetBlockSize();
     for (int x = 0; x < 8; ++x)
         for (int y = 0; y < 8; ++y)
             for (int z = 0; z < 8; ++z)
@@ -115,11 +123,8 @@ MeshBlock ExtractBlock(const TsdfLayer& input, Index3D index, float minimum_weig
                 for (int c = 0; c < 8; ++c)
                 {
                     const int dx = kCorners[c][0], dy = kCorners[c][1], dz = kCorners[c][2];
-                    observed &= SampleVoxel(
-                        input, index, x + dx, y + dy, z + dz, minimum_weight, distance[c]);
-                    position[c] = {index.x * block + (x + dx + 0.5F) * voxel,
-                        index.y * block + (y + dy + 0.5F) * voxel,
-                        index.z * block + (z + dz + 0.5F) * voxel};
+                    observed &= SampleVoxel(input, index, x + dx, y + dy, z + dz, minimum_weight,
+                        distance[c], position[c]);
                 }
                 if (observed)
                     AppendCube(distance, position, result);

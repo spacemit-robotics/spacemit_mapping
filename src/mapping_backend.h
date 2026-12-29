@@ -238,6 +238,9 @@ extern "C"
         spacemit_mapping_map* map, const spacemit_mapping_change* changes, uint64_t count);
     spacemit_mapping_status spacemit_mapping_map_clear_outside(spacemit_mapping_map* map,
         spacemit_mapping_vec3 center, float radius_m, spacemit_mapping_snapshot** removed);
+    /* Visit each mesh vertex synchronously. Vertices on block boundaries may be shared. */
+    spacemit_mapping_status spacemit_mapping_map_mesh_vertices(const spacemit_mapping_map* map,
+        float minimum_weight, void* context, void (*append)(void*, float, float, float));
     /* Returns at most capacity uniformly subsampled points, in caller-owned storage.
      * total_available reports the unthinned count. A null output/capacity=0 is a count
      * query. This query does not expose any storage block or voxel layout. */

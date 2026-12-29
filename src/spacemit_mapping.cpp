@@ -8,9 +8,11 @@
 #include "mapping_backend.h"
 
 #include <algorithm>
+#include <cmath>
 #include <exception>
 #include <new>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 
 namespace spacemit_mapping::sdk
@@ -326,6 +328,27 @@ Snapshot Map::ClearOutside(Vec3 center, float radius_m)
     ThrowOnError(spacemit_mapping_map_clear_outside(
         RequireLiveObject(impl_).handle, ToBackendRecord(center), radius_m, &output));
     return Snapshot(Snapshot::Impl::AdoptSnapshot(output));
+}
+
+std::vector<Vec3> Map::GetMeshVertices(float minimum_weight) const
+{
+    std::vector<Vec3> points;
+    const auto append = [](void* context, float x, float y, float z)
+    {
+        if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z))
+            throw std::runtime_error("Non-finite mesh vertex");
+        static_cast<std::vector<Vec3>*>(context)->push_back({x, y, z});
+    };
+    ThrowOnError(spacemit_mapping_map_mesh_vertices(
+        RequireLiveObject(impl_).handle, minimum_weight, &points, append));
+
+    // Adjacent blocks can contain the same vertex. Preserve all distinct sub-voxel positions.
+    const auto xyz = [](const Vec3& v) { return std::tie(v.x, v.y, v.z); };
+    std::sort(points.begin(), points.end(),
+        [&](const Vec3& a, const Vec3& b) { return xyz(a) < xyz(b); });
+    const auto same = [&](const Vec3& a, const Vec3& b) { return xyz(a) == xyz(b); };
+    points.erase(std::unique(points.begin(), points.end(), same), points.end());
+    return points;
 }
 
 std::vector<SurfacePoint> Map::GetSurfacePoints(

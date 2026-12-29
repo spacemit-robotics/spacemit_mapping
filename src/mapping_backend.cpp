@@ -8,6 +8,7 @@
 
 #include "spacemit_mapping/fusion/frames.h"
 #include "spacemit_mapping/distance_field/field.h"
+#include "spacemit_mapping/surface/mesh.h"
 #include "spacemit_mapping/surface/points.h"
 #ifdef SPACEMIT_MAPPING_PRODUCT_RENDERING
 #include "spacemit_mapping/rendering/renderer.h"
@@ -53,9 +54,7 @@ struct spacemit_mapping_map
         return settings;
     }
 
-    // Product functionality needs one fusion layer and its reusable workspace.
-    // Private multi-map modes, history, mesh extraction and saved-input caches
-    // are not constructed or linked into this product.
+    // Only offline export allocates a mesh. Live fusion owns a single TSDF layer.
     native::TsdfLayer layer;
     native::TsdfFusion fusion;
     const std::uint64_t pending_change_limit;
@@ -655,6 +654,23 @@ extern "C"
                 for (const auto key : retired)
                     map->layer.Erase(key);
                 *removed = CaptureChunks(*map, retired).release();
+            });
+    }
+
+    spacemit_mapping_status spacemit_mapping_map_mesh_vertices(const spacemit_mapping_map* map,
+        float minimum_weight, void* context, void (*append)(void*, float, float, float))
+    {
+        return RunWithStatus(
+            [&]
+            {
+                RequireArgument(map && append, "The map or vertex callback is missing.");
+                native::MeshLayer mesh(map->layer.GetVoxelSize());
+                // Millimetre welding can collapse distinct crossings near a voxel corner.
+                native::MeshExtractor extractor({minimum_weight, false});
+                extractor.UpdateAll(map->layer, mesh);
+                for (const auto& entry : mesh.GetBlocks())
+                    for (const auto& point : entry.second.vertices)
+                        append(context, point.x, point.y, point.z);
             });
     }
 

@@ -8,9 +8,11 @@
 #include "spacemit_mapping/surface/points.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <set>
 #include <stdexcept>
 #include <string>
 
@@ -53,8 +55,42 @@ template <class Error = std::invalid_argument, class Action> void Fails(Action a
     throw std::runtime_error("Expected surface exception");
 }
 
+std::size_t CountUniqueCrossings(const TsdfLayer& input)
+{
+    MeshLayer mesh(input.GetVoxelSize());
+    MeshExtractor({1.0F, false}).UpdateAll(input, mesh);
+    std::set<std::array<float, 3>> points;
+    for (const auto& entry : mesh.GetBlocks())
+        for (const auto& point : entry.second.vertices)
+            points.insert({point.x, point.y, point.z});
+    return points.size();
+}
+
+void CheckSharedCrossings()
+{
+    TsdfLayer plane(0.05F);
+    for (int x : {-1, 0})
+    {
+        auto& block = plane.Allocate({x, 0, 0});
+        block.weight.fill(1.0F);
+        for (int i = 0; i < spacemit_mapping::kVoxelsPerBlock; ++i)
+            block.distance_m[i] = (i / 8) % 8 == 0 ? -0.04F : 0.09F;
+    }
+    Require(CountUniqueCrossings(plane) == 16 * 8,
+        "Each Y edge contributes one crossing even at the X block boundary");
+
+    TsdfLayer corner(0.05F);
+    auto& block = corner.Allocate({0, 0, 0});
+    block.weight.fill(1.0F);
+    block.distance_m.fill(0.1F);
+    block.distance_m[3 * 64 + 3 * 8 + 3] = -0.0004F;
+    Require(CountUniqueCrossings(corner) == 6,
+        "Six distinct crossings within a millimetre of one voxel must survive");
+}
+
 void Topology()
 {
+    CheckSharedCrossings();
     constexpr int kCorners[8][3] = {
         {0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}, {0, 0, 1}, {1, 0, 1}, {1, 1, 1}, {0, 1, 1}};
     constexpr int kEdges[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4},
